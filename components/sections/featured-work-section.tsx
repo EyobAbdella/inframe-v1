@@ -1,164 +1,289 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, Play } from "lucide-react";
+import { Play, Pause } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Sample data for the featured carousel
-const featuredProjects = [
+// Hero Carousel Data
+const heroSlides = [
   {
     id: 1,
-    category: "Brand Film",
-    title: "Transforming visions into visual stories.",
-    image: "/2026-01-14_16-01.png", // Placeholder
-    color: "bg-orange-500", // Fallback color if image fails or for tint
+    category: "Production & Promotion",
+    title: "INFRAME",
+    description: "Founded by Seife Molla and Elyase Takele.",
+    image: "/2026-01-14_16-01.png",
+    buttonText: "Read Story",
   },
   {
     id: 2,
-    category: "Commercial",
-    title: "Brewing excellence in every bottle.",
+    category: "Expertise",
+    title: "VISUAL MASTERY",
+    description: "TV, editing, and motion graphics excellence.",
     image: "/2026-01-14_16-53.png",
-    color: "bg-blue-600",
+    buttonText: "See Work",
   },
   {
     id: 3,
-    category: "Documentary",
-    title: "Capturing the essence of nature.",
+    category: "Advertising",
+    title: "BRAND STORIES",
+    description: "Shaping clear visuals that connect with people.",
     image: "/2026-01-14_16-56.png",
-    color: "bg-green-600",
+    buttonText: "View Projects",
   },
   {
     id: 4,
-    category: "Event",
-    title: "Moments that last a lifetime.",
+    category: "Philosophy",
+    title: "REAL RESULTS",
+    description: "Turning ideas into polished, practical results.",
     image: "/2026-01-14_16-58.png",
-    color: "bg-purple-600",
+    buttonText: "Our Approach",
   },
 ];
 
-// Sample data for the grid below
-const gridProjects = [
-  { id: 1, image: "/2026-01-14_16-59.png" },
-  { id: 2, image: "/2026-01-14_17-00.png" },
-  { id: 3, image: "/2026-01-15_09-43.png" },
-  { id: 4, image: "/2026-01-15_09-45.png" },
-  { id: 5, image: "/2026-01-15_10-08.png" },
-  { id: 6, image: "/2026-01-15_10-25.png" },
-  { id: 7, image: "/2026-01-15_12-00.png" },
-  { id: 8, image: "/2026-01-15_12-01.png" },
+// Service Cards Data
+const serviceCards = [
+  {
+    id: 1,
+    logo: "Inframe",
+    title: "Commercials",
+    label: "TV & Digital",
+    action: "View Work",
+    image: "/2026-01-15_12-00.png",
+    color: "from-blue-400/20 to-blue-600/20",
+  },
+  {
+    id: 2,
+    logo: "Inframe",
+    title: "Documentaries",
+    label: "Storytelling",
+    action: "Watch Now",
+    image: "/2026-01-15_12-01.png",
+    color: "from-pink-400/20 to-rose-600/20",
+  },
+  {
+    id: 3,
+    logo: "Inframe",
+    title: "Event Coverage",
+    subtitle: "& Branding",
+    label: "Live",
+    action: "See Events",
+    image: "/2026-01-15_09-43.png",
+    color: "from-red-400/20 to-red-600/20",
+  },
 ];
 
 export function FeaturedWorkSection() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Auto-slide logic
+  useEffect(() => {
+    if (isPlaying) {
+      timerRef.current = setInterval(() => {
+        nextSlide();
+      }, 6000);
+    }
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [isPlaying, activeIndex]);
 
   const nextSlide = () => {
-    setActiveIndex((prev) => (prev + 1) % featuredProjects.length);
+    setActiveIndex((prev) => (prev + 1) % heroSlides.length);
   };
 
   const prevSlide = () => {
-    setActiveIndex((prev) => (prev - 1 + featuredProjects.length) % featuredProjects.length);
+    setActiveIndex((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
   };
 
-  // Helper to get previous and next indices
-  const getPrevIndex = (current: number) => 
-    (current - 1 + featuredProjects.length) % featuredProjects.length;
-  const getNextIndex = (current: number) => 
-    (current + 1) % featuredProjects.length;
+  const goToSlide = (index: number) => {
+    setActiveIndex(index);
+    // Optional: Pause on manual interaction
+    setIsPlaying(false);
+  };
+
+  // Helper to get slide classes based on position relative to active activeIndex
+  const getSlideClasses = (index: number) => {
+    const total = heroSlides.length;
+    // Calculate distance with wrap-around logic
+    let dist = (index - activeIndex + total) % total;
+    if (dist > total / 2) dist -= total;
+
+    // Base transform/opacity styles
+    let transformStyles = "";
+    
+    if (dist === 0) {
+      // Active (Center)
+      transformStyles = "z-20 scale-100 translate-x-0 opacity-100";
+    } else if (dist === -1 || (activeIndex === 0 && index === total - 1)) {
+      // Previous (Left)
+      transformStyles = "z-10 scale-100 -translate-x-[102%] opacity-100";
+    } else if (dist === 1 || (activeIndex === total - 1 && index === 0)) {
+      // Next (Right)
+      transformStyles = "z-10 scale-100 translate-x-[102%] opacity-100";
+    } else {
+      // Others (Hidden/Far)
+      transformStyles = "z-0 scale-95 opacity-0 pointer-events-none"; 
+    }
+
+    return transformStyles;
+  };
 
   return (
-    <section className="bg-black py-20 overflow-hidden" id="our-work">
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+    <section className="bg-black w-full overflow-hidden pt-8 pb-12 font-sans">
+      <div className="relative w-full max-w-[1920px] mx-auto">
         
-        {/* Carousel Section */}
-        <div className="relative mb-8 h-[500px] flex items-center justify-center">
-          {/* Navigation Arrows */}
-          <button 
-            onClick={prevSlide}
-            className="absolute left-4 z-20 p-2 text-white/50 hover:text-white transition-colors"
-          >
-            <ChevronLeft size={48} />
-          </button>
-          <button 
-            onClick={nextSlide}
-            className="absolute right-4 z-20 p-2 text-white/50 hover:text-white transition-colors"
-          >
-            <ChevronRight size={48} />
-          </button>
+        {/* --- HERO ITEMS (Carousel) --- */}
+        {/* 
+            Container handles the positioning. 
+            We use a fixed height container. 
+            Items are absolutely positioned.
+        */}
+        <div className="relative h-[400px] sm:h-[500px] lg:h-[650px] w-full flex justify-center items-center mb-6">
+          <div className="relative w-[92%] sm:w-[85%] md:w-[80%] lg:w-[68%] h-full perspective-[1000px]">
+            {heroSlides.map((slide, index) => {
+              const styles = getSlideClasses(index);
+              const isActive = index === activeIndex;
 
-          {/* Slides Container */}
-          <div className="relative w-full h-full flex items-center justify-center perspective-[1000px]">
-             {featuredProjects.map((project, index) => {
-               // Determine position
-               let position = 'hidden';
-               if (index === activeIndex) position = 'center';
-               else if (index === getPrevIndex(activeIndex)) position = 'left';
-               else if (index === getNextIndex(activeIndex)) position = 'right';
+              return (
+                <div
+                  key={slide.id}
+                  className={cn(
+                    "absolute top-0 left-0 w-full h-full overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] will-change-transform shadow-2xl",
+                    styles
+                  )}
+                  onClick={() => !isActive && goToSlide(index)}
+                >
+                  {/* Image */}
+                  <div className="relative w-full h-full">
+                    <Image
+                      src={slide.image}
+                      alt={slide.title}
+                      fill
+                      priority={isActive}
+                      className="object-cover"
+                    />
+                    {/* Dark gradient at bottom only */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                  </div>
 
-               return (
-                 <div
-                   key={project.id}
-                   className={cn(
-                     "absolute transition-all duration-500 ease-in-out rounded-[2rem] overflow-hidden shadow-2xl",
-                     position === 'center' 
-                       ? "w-full md:w-[80%] lg:w-[70%] h-full z-10 opacity-100 scale-100 translate-x-0" 
-                       : "w-full md:w-[80%] lg:w-[70%] h-[85%] z-0 opacity-40 grayscale pointer-events-none",
-                     position === 'left' && "-translate-x-[20%] md:-translate-x-[60%]",
-                     position === 'right' && "translate-x-[20%] md:translate-x-[60%]",
-                     position === 'hidden' && "opacity-0 scale-90"
-                   )}
-                 >
-                   {/* Background Image */}
-                   <div className="relative w-full h-full">
-                     <Image
-                       src={project.image}
-                       alt={project.title}
-                       fill
-                       className="object-cover"
-                     />
-                     {/* Overlay for text readability */}
-                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                     
-                     {/* Featured Tag */}
-                     <div className="absolute top-8 left-8">
-                       <span className="text-white text-sm font-medium tracking-wide">Featured Project</span>
-                     </div>
+                  {/* Content (Title + Button) */}
+                  <div className={cn(
+                    "absolute bottom-0 left-0 w-full p-6 md:p-10 lg:p-14 flex flex-col items-start justify-end h-full transition-opacity duration-500",
+                    isActive ? "opacity-100" : "opacity-0"
+                  )}>
+                    {/* Large Title (Mimicking the Logo) */}
+                    <div className="mb-auto mt-auto self-center lg:self-center">
+                       {/* This could be an image logo in a real app */}
+                       <h2 className="text-4xl md:text-6xl lg:text-7xl font-extrabold text-white text-center drop-shadow-2xl uppercase italic tracking-tighter">
+                         {slide.title}
+                       </h2>
+                    </div>
 
-                     {/* Content Bottom */}
-                     <div className="absolute bottom-8 left-8 right-8 flex items-end justify-between">
-                       <div>
-                         <h3 className="text-white text-3xl font-bold mb-2">{project.category}</h3>
-                         <p className="text-white/80 text-lg">{project.title}</p>
+                    {/* Bottom Row: Button + Description */}
+                    <div className="w-full flex flex-col md:flex-row items-center md:items-end justify-between gap-4 mt-8">
+                       <div className="flex items-center gap-4">
+                         <button className="bg-white text-black px-6 md:px-8 py-3 rounded-full font-bold text-sm md:text-base hover:bg-gray-200 transition-colors">
+                           {slide.buttonText}
+                         </button>
+                         <div className="flex items-center gap-2 text-white font-medium text-sm md:text-base drop-shadow-md">
+                           <span className="font-bold">{slide.category}</span>
+                           <span>•</span>
+                           <span className="opacity-90">{slide.description}</span>
+                         </div>
                        </div>
-                       
-                       <button className="bg-white text-black px-6 py-2 rounded-full font-medium flex items-center gap-2 hover:bg-gray-100 transition-colors">
-                         View Project
-                         <Play size={16} fill="currentColor" />
-                       </button>
-                     </div>
-                   </div>
-                 </div>
-               );
-             })}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
-        {/* Grid Section */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {gridProjects.map((item) => (
-            <div 
-              key={item.id} 
-              className="relative aspect-video rounded-xl overflow-hidden group cursor-pointer"
-            >
-              <Image
-                src={item.image}
-                alt={`Project ${item.id}`}
-                fill
-                className="object-cover transition-transform duration-500 group-hover:scale-105"
+        {/* --- PROMO GRID (Service Cards) --- */}
+        {/* These sit below the main carousel. 
+            On Apple site, this is often a separate slider, but we'll implement as a grid row for now 
+            to match the static screenshot structure. 
+        */}
+        <div className="flex justify-center w-full px-4 mb-10 overflow-x-auto no-scrollbar">
+           <div className="flex gap-4 md:gap-6 min-w-max md:min-w-0">
+              {serviceCards.map((card) => (
+                <div 
+                  key={card.id}
+                  className="relative group w-[280px] sm:w-[360px] md:w-[420px] aspect-[16/9] bg-[#1c1c1e] overflow-hidden cursor-pointer hover:scale-[1.01] transition-transform duration-300"
+                >
+                  {/* Background Image */}
+                  <Image 
+                    src={card.image}
+                    alt={card.title}
+                    fill
+                    className="object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-500"
+                  />
+                  {/* Subtle Color Overlay */}
+                  <div className={cn("absolute inset-0 bg-gradient-to-br mix-blend-overlay opacity-30", card.color)} />
+                  {/* Dark Gradient for Text Readability */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+
+                  {/* Top Logo */}
+                  <div className="absolute top-4 left-4 md:top-6 md:left-6 flex items-center gap-1">
+                    <span className="text-white font-semibold text-sm md:text-base drop-shadow-md">
+                      {card.logo}
+                    </span>
+                  </div>
+
+                  {/* Content (Bottom) */}
+                  <div className="absolute bottom-4 left-4 md:bottom-6 md:left-6 right-4 md:right-6">
+                    <div className="flex justify-between items-end">
+                      <div className="max-w-[60%]">
+                        <p className="text-white/80 text-xs md:text-sm font-medium mb-1">{card.title}</p>
+                        {card.subtitle && (
+                           <p className="text-white/60 text-xs md:text-sm">{card.subtitle}</p>
+                        )}
+                        <p className="text-white text-base md:text-xl font-bold leading-tight mt-1">
+                          {card.label === "Music" ? "Radio" : card.title}
+                        </p>
+                      </div>
+
+                      {/* Pill Button (Bottom Right) */}
+                      <button className="bg-white text-black px-4 md:px-6 py-2 rounded-full font-bold text-xs md:text-sm hover:bg-gray-200 transition-colors whitespace-nowrap">
+                        {card.action}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+           </div>
+        </div>
+
+        {/* --- CONTROLS / PAGINATION --- */}
+        <div className="w-full flex items-center justify-center gap-6 pb-6">
+          {/* Dots */}
+          <div className="flex items-center gap-3">
+            {heroSlides.map((_, idx) => (
+              <button
+                key={idx}
+                onClick={() => goToSlide(idx)}
+                className={cn(
+                  "w-2 h-2 rounded-full transition-all duration-300",
+                  idx === activeIndex 
+                    ? "bg-white/90 scale-125" 
+                    : "bg-white/30 hover:bg-white/50"
+                )}
+                aria-label={`Go to slide ${idx + 1}`}
               />
-              <div className="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-colors duration-300" />
-            </div>
-          ))}
+            ))}
+          </div>
+
+          {/* Play/Pause Toggle */}
+          <button 
+             onClick={() => setIsPlaying(!isPlaying)}
+             className="w-4 h-4 text-white/50 hover:text-white transition-colors"
+             aria-label={isPlaying ? "Pause slideshow" : "Play slideshow"}
+          >
+             {isPlaying ? <Pause size={12} fill="currentColor"/> : <Play size={12} fill="currentColor"/>}
+          </button>
         </div>
 
       </div>
